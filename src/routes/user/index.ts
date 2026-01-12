@@ -10,10 +10,10 @@ const router=Router()
 router.post("/signup",async(req,res)=>{
 	const data=userInputValidation.safeParse(req.body)
 
-	if (!success) {
-		res.json({
+	if (!data.success) {
+		res.status(401).json({
 			msg:"User iputs are invalid"
-		}).status(401)
+		})
 	}
 	const hashedPassword= await bcrypt.hash(data.data?.password!,10)
 	
@@ -33,29 +33,42 @@ router.post("/signup",async(req,res)=>{
 })
 
 router.post("/signin",async(req,res)=>{
-	const data=userInputValidation.safeParse(req.body)
-	if (!success) {
-		res.json({
+	try {
+		const data=userInputValidation.safeParse(req.body)
+	if (!data.success) {
+		res.status(401).json({
 			msg:"user inputs are invalid"
-		}).status(401)
+		})
 	}
 	const user=await client.user.findFirst({
 		where:{
 			username:data.data?.username!
 		}
 	})
-	const isValidPassword=await bcrypt.compare(data.data?.password!,user.hashedPassword)
+	if (!user?.password || !data.data?.password) {
+		return res.status(402).json({
+			msg:"password is wrong"
+		})
+	}
+	const isValidPassword=bcrypt.compare(data.data?.password!, user?.password)
+
 	if (!isValidPassword) {
-  		throw new Error("Invalid credentials")
+  		return res.json("Invalid credentials")
+	}
+	if (!process.env.JWT_SECRET) {
+		return res.json("JWT_SECRET IS NEEDED")
 	}
 	const token=jwt.sign({
-		userId:user.id,
-		username:data.data?.username
-	},process.env.JWT_SECRET!)
-	res.json({
+		userId:user?.id,
+		username:user?.username
+	},process.env.JWT_SECRET)
+	res.status(200).json({
 		token,
 		user
-	}).status(200)
+	})
+	} catch (error) {
+		res.send("the error in signin ep "+ error)
+	}
 })
 
 export default router;

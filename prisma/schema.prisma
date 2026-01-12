@@ -6,13 +6,12 @@
 
 generator client {
   provider = "prisma-client"
-  output   = "../generated/prisma"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
 }
-
 model User{
   id          String @id @default(uuid()) 
   username    String
@@ -29,6 +28,7 @@ model Bookings{
   rent_per_day      Int
   Status            Status
   createdAt         DateTime
+  totalCost         Int
   userId            String
   user              User  @relation(fields: [userId],references: [id])
 }
